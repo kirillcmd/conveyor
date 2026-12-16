@@ -1,0 +1,387 @@
+openapi: 3.1.0
+info:
+  title: flip-service
+  version: 1.0.0
+  description: Управление манипулятором-переворачивателем.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+- url: https://api.conveyor.local
+  description: через API Gateway
+security:
+- bearerAuth: []
+tags:
+- name: public
+  description: Для клиента через Gateway
+- name: internal
+  description: Только для сервисов внутри сети
+paths:
+  /internal/v1/manipulator/status:
+    get:
+      operationId: getManipulatorStatus
+      tags:
+      - internal
+      summary: Готов ли манипулятор
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManipulatorStatus'
+              example:
+                state: IDLE
+                queueLength: 0
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+        '503':
+          description: Сервис временно недоступен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/503
+                title: Сервис временно недоступен
+                status: 503
+                detail: Зависимость не отвечает, повторите позже
+    servers:
+    - url: http://flip-service:8080
+      description: внутренняя сеть
+  /api/v1/manipulator:
+    get:
+      operationId: getManipulator
+      tags:
+      - public
+      summary: Состояние манипулятора для панели оператора
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManipulatorStatus'
+              example:
+                state: IDLE
+                queueLength: 0
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+        '503':
+          description: Сервис временно недоступен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/503
+                title: Сервис временно недоступен
+                status: 503
+                detail: Зависимость не отвечает, повторите позже
+  /api/v1/flips:
+    get:
+      operationId: listFlips
+      tags:
+      - public
+      summary: Журнал переворотов
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        example: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        example: 20
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlipPage'
+              example:
+                items:
+                - id: c5a7d2e8-9b16-4c3f-a041-6d8e2b9f7a33
+                  parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+                  angle: 180
+                  status: COMPLETED
+                  durationMs: 1800
+                  createdAt: '2026-12-14T16:00:00Z'
+                page: 0
+                size: 20
+                total: 1
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/400
+                title: Некорректный запрос
+                status: 400
+                detail: Не заполнено обязательное поле
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ManipulatorStatus:
+      type: object
+      required:
+      - state
+      - queueLength
+      properties:
+        state:
+          type: string
+          enum:
+          - IDLE
+          - BUSY
+          - FAULT
+        queueLength:
+          type: integer
+    Flip:
+      type: object
+      required:
+      - id
+      - parcelId
+      - angle
+      - status
+      - durationMs
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        parcelId:
+          type: string
+          format: uuid
+        angle:
+          type: integer
+        status:
+          type: string
+          enum:
+          - COMPLETED
+          - FAILED
+        durationMs:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    FlipPage:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Flip'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    FlipCompleted:
+      type: object
+      required:
+      - eventId
+      - eventType
+      - schemaVersion
+      - occurredAt
+      - correlationId
+      - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: flip.completed
+        schemaVersion:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        payload:
+          type: object
+          required:
+          - parcelId
+          - angle
+          - durationMs
+          properties:
+            parcelId:
+              type: string
+              format: uuid
+            angle:
+              type: integer
+            durationMs:
+              type: integer
+    FlipFailed:
+      type: object
+      required:
+      - eventId
+      - eventType
+      - schemaVersion
+      - occurredAt
+      - correlationId
+      - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: flip.failed
+        schemaVersion:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        payload:
+          type: object
+          required:
+          - parcelId
+          - reason
+          properties:
+            parcelId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+x-messages:
+- eventType: flip.completed
+  exchange: conveyor.events
+  routingKey: flip.completed
+  publisher: flip-service
+  subscriber: parcel-service
+  schema:
+    $ref: '#/components/schemas/FlipCompleted'
+  example:
+    eventId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+    eventType: flip.completed
+    schemaVersion: 1
+    occurredAt: '2026-12-14T16:00:00Z'
+    correlationId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+    payload:
+      parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      angle: 180
+      durationMs: 1800
+- eventType: flip.failed
+  exchange: conveyor.events
+  routingKey: flip.failed
+  publisher: flip-service
+  subscriber: parcel-service
+  schema:
+    $ref: '#/components/schemas/FlipFailed'
+  example:
+    eventId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+    eventType: flip.failed
+    schemaVersion: 1
+    occurredAt: '2026-12-14T16:00:00Z'
+    correlationId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+    payload:
+      parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      reason: Захват не сработал

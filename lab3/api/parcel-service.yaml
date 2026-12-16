@@ -1,0 +1,463 @@
+openapi: 3.1.0
+info:
+  title: parcel-service
+  version: 1.0.0
+  description: Регистрация посылок и управление ходом обработки (оркестратор саги).
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+- url: https://api.conveyor.local
+  description: через API Gateway
+security:
+- bearerAuth: []
+tags:
+- name: public
+  description: Для клиента через Gateway
+- name: internal
+  description: Только для сервисов внутри сети
+paths:
+  /api/v1/parcels:
+    post:
+      operationId: registerParcel
+      tags:
+      - public
+      summary: Зарегистрировать посылку на входе конвейера
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Повтор с тем же ключом возвращает первый результат
+        example: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterParcel'
+            example:
+              weightKg: 2.4
+              sizeCm:
+                length: 40
+                width: 30
+                height: 20
+      responses:
+        '202':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Parcel'
+              example:
+                id: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+                status: REGISTERED
+                weightKg: 2.4
+                qrCode: null
+                flips: 0
+                binCode: null
+                createdAt: '2026-12-14T16:00:00Z'
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/400
+                title: Некорректный запрос
+                status: 400
+                detail: Не заполнено обязательное поле
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+        '409':
+          description: Конфликт состояния
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/409
+                title: Конфликт состояния
+                status: 409
+                detail: Операция невозможна в текущем состоянии
+    get:
+      operationId: listParcels
+      tags:
+      - public
+      summary: Список посылок
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        example: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        example: 20
+      - in: query
+        name: status
+        required: false
+        schema:
+          $ref: '#/components/schemas/ParcelStatus'
+        example: SORTED
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParcelPage'
+              example:
+                items:
+                - id: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+                  status: SORTED
+                  weightKg: 2.4
+                  qrCode: PKG-482913
+                  flips: 1
+                  binCode: ROSTOV-01
+                  createdAt: '2026-12-14T16:00:00Z'
+                page: 0
+                size: 20
+                total: 1
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/400
+                title: Некорректный запрос
+                status: 400
+                detail: Не заполнено обязательное поле
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+  /api/v1/parcels/{parcelId}:
+    get:
+      operationId: getParcel
+      tags:
+      - public
+      summary: Состояние посылки
+      parameters:
+      - in: path
+        name: parcelId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        example: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Parcel'
+              example:
+                id: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+                status: SORTED
+                weightKg: 2.4
+                qrCode: PKG-482913
+                flips: 1
+                binCode: ROSTOV-01
+                createdAt: '2026-12-14T16:00:00Z'
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+        '404':
+          description: Объект не найден
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/404
+                title: Объект не найден
+                status: 404
+                detail: Объект с таким идентификатором не существует
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ParcelStatus:
+      type: string
+      enum:
+      - REGISTERED
+      - SCANNING
+      - FLIPPING
+      - ROUTING
+      - SORTING
+      - SORTED
+      - MANUAL
+    RegisterParcel:
+      type: object
+      required:
+      - weightKg
+      - sizeCm
+      properties:
+        weightKg:
+          type: number
+          exclusiveMinimum: 0
+        sizeCm:
+          type: object
+          required:
+          - length
+          - width
+          - height
+          properties:
+            length:
+              type: integer
+            width:
+              type: integer
+            height:
+              type: integer
+    Parcel:
+      type: object
+      required:
+      - id
+      - status
+      - weightKg
+      - flips
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ParcelStatus'
+        weightKg:
+          type: number
+        qrCode:
+          type:
+          - string
+          - 'null'
+        flips:
+          type: integer
+        binCode:
+          type:
+          - string
+          - 'null'
+        createdAt:
+          type: string
+          format: date-time
+    ParcelPage:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Parcel'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    FlipRequested:
+      type: object
+      required:
+      - eventId
+      - eventType
+      - schemaVersion
+      - occurredAt
+      - correlationId
+      - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: flip.requested
+        schemaVersion:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        payload:
+          type: object
+          required:
+          - parcelId
+          - angle
+          properties:
+            parcelId:
+              type: string
+              format: uuid
+            angle:
+              type: integer
+              enum:
+              - 90
+              - 180
+    SortRequested:
+      type: object
+      required:
+      - eventId
+      - eventType
+      - schemaVersion
+      - occurredAt
+      - correlationId
+      - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: sort.requested
+        schemaVersion:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        payload:
+          type: object
+          required:
+          - parcelId
+          - reservationId
+          - binCode
+          properties:
+            parcelId:
+              type: string
+              format: uuid
+            reservationId:
+              type: string
+              format: uuid
+            binCode:
+              type: string
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+x-messages:
+- eventType: flip.requested
+  exchange: conveyor.commands
+  routingKey: flip.requested
+  publisher: parcel-service
+  subscriber: flip-service
+  schema:
+    $ref: '#/components/schemas/FlipRequested'
+  example:
+    eventId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+    eventType: flip.requested
+    schemaVersion: 1
+    occurredAt: '2026-12-14T16:00:00Z'
+    correlationId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+    payload:
+      parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      angle: 180
+- eventType: sort.requested
+  exchange: conveyor.commands
+  routingKey: sort.requested
+  publisher: parcel-service
+  subscriber: sorting-service
+  schema:
+    $ref: '#/components/schemas/SortRequested'
+  example:
+    eventId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+    eventType: sort.requested
+    schemaVersion: 1
+    occurredAt: '2026-12-14T16:00:00Z'
+    correlationId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+    payload:
+      parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      reservationId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+      binCode: ROSTOV-01

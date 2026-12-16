@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    participant E as Эмулятор датчиков
+    participant G as Kong
+    participant P as parcel-service
+    participant V as vision-service
+    participant Q as RabbitMQ
+    participant F as flip-service
+    participant S as sorting-service
+    E->>G: POST /api/v1/parcels
+    G->>P: регистрация
+    P-->>E: 202 REGISTERED
+    P->>V: POST /internal/v1/scans (attempt 1)
+    V-->>P: found = false
+    P->>F: GET /internal/v1/manipulator/status
+    F-->>P: IDLE
+    P-)Q: flip.requested (180°)
+    Q-)F: flip.requested
+    F-)Q: flip.completed
+    Q-)P: flip.completed
+    P->>V: POST /internal/v1/scans (attempt 2)
+    V-->>P: found = true, PKG-482913
+    P->>S: POST /internal/v1/reservations
+    S-->>P: 201 ячейка ROSTOV-01
+    P-)Q: sort.requested
+    Q-)S: sort.requested
+    S-)Q: sort.completed
+    Q-)P: sort.completed
+    Note over P: статус SORTED

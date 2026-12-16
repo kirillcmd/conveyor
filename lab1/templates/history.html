@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Журнал посылок (последние 50)</h2>
+<table>
+  <tr><th>№</th><th>Время</th><th>QR</th><th>Где код</th><th>Действие</th><th>Город</th></tr>
+  {% for p in parcels %}
+  <tr><td>{{ p.id }}</td><td>{{ p.time }}</td><td>{{ p.qr or "—" }}</td><td>{{ p.face }}</td>
+      <td>{{ p.action }}</td><td>{{ p.city or "—" }}</td></tr>
+  {% else %}
+  <tr><td colspan="6">Посылок ещё не было</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

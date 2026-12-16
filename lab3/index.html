@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Документация API конвейера</title>
+  <link rel="stylesheet" href="/swagger-ui/swagger-ui.css">
+</head>
+<body>
+  <label for="api-spec">Спецификация API:</label>
+  <select id="api-spec">
+    <option value="/api/parcel-service.yaml">parcel-service</option>
+    <option value="/api/vision-service.yaml">vision-service</option>
+    <option value="/api/flip-service.yaml">flip-service</option>
+    <option value="/api/sorting-service.yaml">sorting-service</option>
+  </select>
+  <div id="swagger-ui"></div>
+  <script src="/swagger-ui/swagger-ui-bundle.js"></script>
+  <script>
+    const selector = document.getElementById("api-spec");
+    let swagger;
+
+    function loadSpec() {
+      if (swagger) swagger.destroy();
+      swagger = SwaggerUIBundle({
+        url: selector.value,
+        dom_id: "#swagger-ui",
+        deepLinking: true
+      });
+    }
+
+    selector.addEventListener("change", loadSpec);
+    loadSpec();
+  </script>
+</body>
+</html>

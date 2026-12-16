@@ -1,0 +1,9 @@
+**/.git
+**/node_modules
+**/__pycache__
+**/*.pyc
+README.md
+docs/
+*.drawio
+*.png
+*.mmd

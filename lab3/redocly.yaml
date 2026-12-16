@@ -1,0 +1,5 @@
+extends:
+  - recommended
+rules:
+  # схемы событий используются брокером (секция x-messages), а не HTTP-эндпоинтами
+  no-unused-components: off

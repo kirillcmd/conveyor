@@ -1,0 +1,562 @@
+openapi: 3.1.0
+info:
+  title: sorting-service
+  version: 1.0.0
+  description: Маршруты, ячейки назначения, резервирование мест и сброс посылки в ячейку.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+- url: https://api.conveyor.local
+  description: через API Gateway
+security:
+- bearerAuth: []
+tags:
+- name: public
+  description: Для клиента через Gateway
+- name: internal
+  description: Только для сервисов внутри сети
+paths:
+  /internal/v1/reservations:
+    post:
+      operationId: createReservation
+      tags:
+      - internal
+      summary: Зарезервировать место в ячейке по QR-коду
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Повтор с тем же ключом возвращает первый результат
+        example: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservation'
+            example:
+              parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+              qrCode: PKG-482913
+      responses:
+        '201':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+              example:
+                id: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+                parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+                binCode: ROSTOV-01
+                status: ACTIVE
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/400
+                title: Некорректный запрос
+                status: 400
+                detail: Не заполнено обязательное поле
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+        '404':
+          description: Объект не найден
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/404
+                title: Объект не найден
+                status: 404
+                detail: Объект с таким идентификатором не существует
+        '409':
+          description: Конфликт состояния
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/409
+                title: Конфликт состояния
+                status: 409
+                detail: Операция невозможна в текущем состоянии
+        '503':
+          description: Сервис временно недоступен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/503
+                title: Сервис временно недоступен
+                status: 503
+                detail: Зависимость не отвечает, повторите позже
+    servers:
+    - url: http://sorting-service:8080
+      description: внутренняя сеть
+  /internal/v1/reservations/{reservationId}:
+    delete:
+      operationId: cancelReservation
+      tags:
+      - internal
+      summary: Отменить резерв (компенсация, можно повторять)
+      parameters:
+      - in: path
+        name: reservationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        example: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+      responses:
+        '204':
+          description: Успешно
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+        '404':
+          description: Объект не найден
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/404
+                title: Объект не найден
+                status: 404
+                detail: Объект с таким идентификатором не существует
+        '409':
+          description: Конфликт состояния
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/409
+                title: Конфликт состояния
+                status: 409
+                detail: Операция невозможна в текущем состоянии
+    servers:
+    - url: http://sorting-service:8080
+      description: внутренняя сеть
+  /api/v1/bins:
+    get:
+      operationId: listBins
+      tags:
+      - public
+      summary: Список ячеек
+      parameters:
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+        example: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        example: 20
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BinPage'
+              example:
+                items:
+                - id: d1e4f7a2-3b69-4d5c-b812-9f0a6c3e5b44
+                  code: ROSTOV-01
+                  city: Ростов-на-Дону
+                  capacity: 50
+                  occupied: 12
+                  enabled: true
+                page: 0
+                size: 20
+                total: 1
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/400
+                title: Некорректный запрос
+                status: 400
+                detail: Не заполнено обязательное поле
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+  /api/v1/bins/{binId}:
+    patch:
+      operationId: updateBin
+      tags:
+      - public
+      summary: Включить или отключить ячейку (администратор)
+      parameters:
+      - in: path
+        name: binId
+        required: true
+        schema:
+          type: string
+          format: uuid
+        example: d1e4f7a2-3b69-4d5c-b812-9f0a6c3e5b44
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBin'
+            example:
+              enabled: false
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bin'
+              example:
+                id: d1e4f7a2-3b69-4d5c-b812-9f0a6c3e5b44
+                code: ROSTOV-01
+                city: Ростов-на-Дону
+                capacity: 50
+                occupied: 12
+                enabled: false
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/400
+                title: Некорректный запрос
+                status: 400
+                detail: Не заполнено обязательное поле
+        '401':
+          description: Нет или неверный токен
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/401
+                title: Нет или неверный токен
+                status: 401
+                detail: Токен отсутствует или просрочен
+        '403':
+          description: Недостаточно прав
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/403
+                title: Недостаточно прав
+                status: 403
+                detail: Операция недоступна для этой роли
+        '404':
+          description: Объект не найден
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://conveyor.local/errors/404
+                title: Объект не найден
+                status: 404
+                detail: Объект с таким идентификатором не существует
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    CreateReservation:
+      type: object
+      required:
+      - parcelId
+      - qrCode
+      properties:
+        parcelId:
+          type: string
+          format: uuid
+        qrCode:
+          type: string
+    Reservation:
+      type: object
+      required:
+      - id
+      - parcelId
+      - binCode
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        parcelId:
+          type: string
+          format: uuid
+        binCode:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - CONFIRMED
+          - CANCELLED
+    UpdateBin:
+      type: object
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+    Bin:
+      type: object
+      required:
+      - id
+      - code
+      - city
+      - capacity
+      - occupied
+      - enabled
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        city:
+          type: string
+        capacity:
+          type: integer
+        occupied:
+          type: integer
+        enabled:
+          type: boolean
+    BinPage:
+      type: object
+      required:
+      - items
+      - page
+      - size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bin'
+        page:
+          type: integer
+        size:
+          type: integer
+        total:
+          type: integer
+    SortCompleted:
+      type: object
+      required:
+      - eventId
+      - eventType
+      - schemaVersion
+      - occurredAt
+      - correlationId
+      - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: sort.completed
+        schemaVersion:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        payload:
+          type: object
+          required:
+          - parcelId
+          - reservationId
+          - binCode
+          properties:
+            parcelId:
+              type: string
+              format: uuid
+            reservationId:
+              type: string
+              format: uuid
+            binCode:
+              type: string
+    SortFailed:
+      type: object
+      required:
+      - eventId
+      - eventType
+      - schemaVersion
+      - occurredAt
+      - correlationId
+      - payload
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          const: sort.failed
+        schemaVersion:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          format: uuid
+        payload:
+          type: object
+          required:
+          - parcelId
+          - reservationId
+          - reason
+          properties:
+            parcelId:
+              type: string
+              format: uuid
+            reservationId:
+              type: string
+              format: uuid
+            reason:
+              type: string
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+x-messages:
+- eventType: sort.completed
+  exchange: conveyor.events
+  routingKey: sort.completed
+  publisher: sorting-service
+  subscriber: parcel-service
+  schema:
+    $ref: '#/components/schemas/SortCompleted'
+  example:
+    eventId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+    eventType: sort.completed
+    schemaVersion: 1
+    occurredAt: '2026-12-14T16:00:00Z'
+    correlationId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+    payload:
+      parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      reservationId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+      binCode: ROSTOV-01
+- eventType: sort.failed
+  exchange: conveyor.events
+  routingKey: sort.failed
+  publisher: sorting-service
+  subscriber: parcel-service
+  schema:
+    $ref: '#/components/schemas/SortFailed'
+  example:
+    eventId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+    eventType: sort.failed
+    schemaVersion: 1
+    occurredAt: '2026-12-14T16:00:00Z'
+    correlationId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+    payload:
+      parcelId: 7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10
+      reservationId: e8c2b5d9-1a73-4e6f-9c20-4b7d8a2f1c55
+      reason: Толкатель заклинил

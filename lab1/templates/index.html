@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" action="/generate"><button>Подать посылку на ленту</button></form>
+<div class="belt"><div class="box">{{ parcel.qr or "?" if parcel else "пусто" }}</div></div>
+{% if parcel %}
+<table>
+  <tr><th>Время</th><td>{{ parcel.time }}</td></tr>
+  <tr><th>Вес, кг</th><td>{{ parcel.weight }}</td></tr>
+  <tr><th>Размер, см</th><td>{{ parcel['size'] }}</td></tr>
+  <tr><th>QR-код расположен</th><td>{{ parcel.face }}</td></tr>
+  <tr><th>Действие манипулятора</th><td>{{ parcel.action }}</td></tr>
+  <tr><th>Уверенность камеры</th><td>{{ parcel.confidence }}</td></tr>
+  <tr><th>Город назначения</th><td>{{ parcel.city or "не определён" }}</td></tr>
+</table>
+{% endif %}
+{% endblock %}

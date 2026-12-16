@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Статистика</h2>
+<p>Всего посылок: <b>{{ total }}</b></p>
+<table>
+  <tr><th>Действие</th><th>Количество</th></tr>
+  {% for action, n in counts.items() %}<tr><td>{{ action }}</td><td>{{ n }}</td></tr>{% endfor %}
+</table>
+{% endblock %}
