@@ -1,0 +1,96 @@
+services:
+  gateway:
+    build:
+      context: .
+      args:
+        APP_MODULE: services.gateway
+    environment:
+      DEMO_TOKEN: ${DEMO_TOKEN:-demo-token}
+      PARCEL_URL: http://parcel-service:8080
+      VISION_URL: http://vision-service:8080
+      FLIP_URL: http://flip-service:8080
+      SORTING_URL: http://sorting-service:8080
+      BROKER_URL: http://broker:8085
+    ports:
+      - "8080:8080"
+    depends_on:
+      - parcel-service
+      - vision-service
+      - flip-service
+      - sorting-service
+      - broker
+    restart: unless-stopped
+
+  parcel-service:
+    build:
+      context: .
+      args:
+        APP_MODULE: services.parcel_service
+    environment:
+      PARCEL_DB: /data/parcel.sqlite
+      VISION_URL: http://vision-service:8080
+      FLIP_URL: http://flip-service:8080
+      SORTING_URL: http://sorting-service:8080
+      BROKER_URL: http://broker:8085
+    volumes:
+      - parcel-data:/data
+    depends_on:
+      - vision-service
+      - flip-service
+      - sorting-service
+      - broker
+    restart: unless-stopped
+
+  vision-service:
+    build:
+      context: .
+      args:
+        APP_MODULE: services.vision_service
+    environment:
+      VISION_DB: /data/vision.sqlite
+    volumes:
+      - vision-data:/data
+    restart: unless-stopped
+
+  flip-service:
+    build:
+      context: .
+      args:
+        APP_MODULE: services.flip_service
+    environment:
+      FLIP_DB: /data/flip.sqlite
+      BROKER_URL: http://broker:8085
+    volumes:
+      - flip-data:/data
+    depends_on:
+      - broker
+    restart: unless-stopped
+
+  sorting-service:
+    build:
+      context: .
+      args:
+        APP_MODULE: services.sorting_service
+    environment:
+      SORTING_DB: /data/sorting.sqlite
+      BROKER_URL: http://broker:8085
+    volumes:
+      - sorting-data:/data
+    depends_on:
+      - broker
+    restart: unless-stopped
+
+  broker:
+    build:
+      context: .
+      args:
+        APP_MODULE: services.broker
+    expose:
+      - "8085"
+    restart: unless-stopped
+
+volumes:
+  parcel-data:
+  vision-data:
+  flip-data:
+  sorting-data:

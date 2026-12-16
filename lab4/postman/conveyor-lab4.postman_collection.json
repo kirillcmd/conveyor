@@ -1,0 +1,58 @@
+{
+  "info": {
+    "name": "Conveyor lab4",
+    "_postman_id": "bd477786-a93a-4b1f-9243-e9708cfe4833",
+    "description": "Проверка публичного API через Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "demo-token" },
+    { "key": "idempotencyKey", "value": "7b1f3c52-2d0a-4f7e-9a53-0c8d6a1e2f10" }
+  ],
+  "item": [
+    {
+      "name": "List parcels",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/v1/parcels"
+      }
+    },
+    {
+      "name": "Register parcel (happy path)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"weightKg\":2.4,\"sizeCm\":{\"length\":40,\"width\":30,\"height\":20}}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/v1/parcels"
+      }
+    },
+    {
+      "name": "Register parcel (compensation demo)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Idempotency-Key", "value": "b73b537e-b2d0-41fb-8e15-758487504562" },
+          { "key": "X-Demo-Fail-Sort", "value": "true" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"weightKg\":2.4,\"sizeCm\":{\"length\":40,\"width\":30,\"height\":20}}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/v1/parcels"
+      }
+    }
+  ]
+}

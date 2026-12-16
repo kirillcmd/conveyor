@@ -5,3 +5,5 @@
 - [Лабораторная №1](lab1/README.md): свой Docker-образ с сайтом
 - [Лабораторная №2](lab2/README.md): Docker Compose, Nginx + Flask + PostgreSQL
 - [Лабораторная №3](lab3/README.md): проект микросервисной системы
+- [Лабораторная №4](lab4/README.md): реализация микросервисов, REST и in-memory брокер
+- [Лабораторная №5](lab5/README.md): CI/CD на GitHub Actions
