@@ -1,0 +1,7 @@
+services:
+  tests:
+    build:
+      context: ../lab4
+      dockerfile: ../lab5/Dockerfile
+    image: conveyor-lab5-tests:local
+    restart: "no"

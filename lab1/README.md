@@ -21,11 +21,14 @@
 | повреждён | на ручную проверку |
 
 ## Запуск
+Из каталога `lab1` запустите Compose-проект:
 ```bash
-docker build -t conveyor-lab1 .
-docker run --rm -p 8080:5000 conveyor-lab1
+docker compose up --build --pull always -d
 ```
-Открыть в браузере http://localhost:8080. Остановить — Ctrl+C.
+Открыть в браузере http://localhost:8083. Остановить контейнер без удаления образа:
+```bash
+docker compose down
+```
 
 ## Полезные команды (для отчёта и защиты)
 ```bash

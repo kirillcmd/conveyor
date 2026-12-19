@@ -4,7 +4,7 @@ services:
       context: .
     image: conveyor-lab1:local
     ports:
-      - "8080:5000"
+      - "8083:5000"
     restart: unless-stopped
     init: true
     healthcheck:

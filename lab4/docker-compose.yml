@@ -14,11 +14,22 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - parcel-service
-      - vision-service
-      - flip-service
-      - sorting-service
-      - broker
+      parcel-service:
+        condition: service_healthy
+      vision-service:
+        condition: service_healthy
+      flip-service:
+        condition: service_healthy
+      sorting-service:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   parcel-service:
@@ -35,10 +46,20 @@ services:
     volumes:
       - parcel-data:/data
     depends_on:
-      - vision-service
-      - flip-service
-      - sorting-service
-      - broker
+      vision-service:
+        condition: service_healthy
+      flip-service:
+        condition: service_healthy
+      sorting-service:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   vision-service:
@@ -50,6 +71,12 @@ services:
       VISION_DB: /data/vision.sqlite
     volumes:
       - vision-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   flip-service:
@@ -63,7 +90,14 @@ services:
     volumes:
       - flip-data:/data
     depends_on:
-      - broker
+      broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   sorting-service:
@@ -77,7 +111,14 @@ services:
     volumes:
       - sorting-data:/data
     depends_on:
-      - broker
+      broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   broker:
@@ -87,6 +128,12 @@ services:
         APP_MODULE: services.broker
     expose:
       - "8085"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
 volumes:

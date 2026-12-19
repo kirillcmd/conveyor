@@ -20,6 +20,25 @@ ROUTES = {
 ALLOWED_HEADERS = ("Authorization", "Idempotency-Key", "X-Demo-Fail-Sort", "Content-Type")
 
 
+@app.get("/")
+def index():
+    return jsonify({
+        "service": "conveyor-gateway",
+        "status": "ok",
+        "health": "/health",
+        "api": [
+            "/api/v1/parcels",
+            "/api/v1/parcels/<parcel_id>",
+            "/api/v1/scans",
+            "/api/v1/manipulator",
+            "/api/v1/flips",
+            "/api/v1/bins",
+            "/api/v1/bins/<bin_id>",
+            "/api/v1/events",
+        ],
+    })
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}

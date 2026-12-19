@@ -6,12 +6,12 @@
 Посылки сохраняются в PostgreSQL (таблица `parcels`), доступ к сайту идёт через Nginx.
 
 ```
-браузер ──8080──> proxy (nginx) ──сеть front──> backend (Flask) ──сеть internal──> db (PostgreSQL)
+браузер ──8082──> proxy (nginx) ──сеть front──> backend (Flask) ──сеть internal──> db (PostgreSQL)
 ```
 
 | Контейнер | Образ | Порт наружу | Сети |
 |---|---|---|---|
-| proxy | nginx:1.27-alpine | 8080 | front |
+| proxy | nginx:1.27-alpine | 8082 | front |
 | backend | свой (./backend) | нет | front, internal |
 | db | postgres:16-alpine | нет | internal |
 
@@ -21,9 +21,9 @@
 ## Запуск
 ```bash
 cp .env.example .env        # в Windows: copy .env.example .env
-docker compose up --build
+docker compose up --build --pull always -d
 ```
-Открыть http://localhost:8080.
+Открыть http://localhost:8082.
 
 ## Проверка изоляции (показать на защите)
 ```bash
